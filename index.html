@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#070A13" />
+  <meta name="description" content="PWA experimental para reproducir sesiones binaurales estéreo." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>Frecuencia Sana PWA</title>
+  <style>
+    :root{--bg:#070A13;--card:#111827dd;--text:#EEF2FF;--muted:#AAB4D4;--line:#28324D;--accent:#8B5CF6;--accent2:#38BDF8;--danger:#FCA5A5}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--text);min-height:100vh;padding:18px;background:radial-gradient(circle at 20% 10%,#26358e66,transparent 35%),radial-gradient(circle at 90% 15%,#7c3aed55,transparent 30%),linear-gradient(135deg,#050712,#0A1022 55%,#050712);display:flex;align-items:center;justify-content:center}
+    .app{width:min(1050px,100%);display:grid;grid-template-columns:1fr 390px;gap:18px}
+    .hero,.panel,.notice{background:linear-gradient(180deg,var(--card),#0b1020e8);border:1px solid var(--line);border-radius:28px;box-shadow:0 24px 70px #0008;backdrop-filter:blur(16px)}
+    .hero{padding:28px}.panel{padding:22px}.notice{grid-column:1/-1;padding:16px 18px;color:#CBD5E1;font-size:14px;line-height:1.5}.notice b{color:var(--danger)}
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:#1e293b;color:#c4b5fd;font-size:13px;border:1px solid #334155}
+    h1{margin:18px 0 8px;font-size:clamp(34px,6vw,66px);line-height:.95;letter-spacing:-2.4px}.subtitle{max-width:680px;color:var(--muted);font-size:17px;line-height:1.5;margin-bottom:18px}
+    .stereo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.ear{background:#0f172a;border:1px solid #334155;border-radius:18px;padding:14px}.ear small{display:block;color:var(--muted);margin-bottom:5px}.ear strong{font-size:24px}
+    .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}.preset{min-height:132px;text-align:left;padding:16px;border-radius:22px;background:linear-gradient(180deg,#172033,#0f172a);border:1px solid #334155;transition:.18s}.preset:hover,.preset.active{transform:translateY(-2px);border-color:#8b5cf6;box-shadow:0 16px 40px #6d28d955}.preset .icon{font-size:26px}.preset h3{margin:9px 0 5px;font-size:17px}.preset p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.35}
+    button{font:inherit;color:inherit;border:0;cursor:pointer}
+    .wave{height:145px;border-radius:24px;background:repeating-radial-gradient(circle at center,#38bdf833 0 2px,transparent 3px 18px),linear-gradient(135deg,#111827,#312e81);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:16px}.wave:before,.wave:after{content:"";width:190px;height:190px;border-radius:50%;border:1px solid #ffffff2a;position:absolute;animation:pulse 2.8s infinite ease-out}.wave:after{animation-delay:1.4s}@keyframes pulse{from{transform:scale(.5);opacity:.9}to{transform:scale(1.5);opacity:0}}
+    .freq{position:relative;z-index:1;text-align:center}.freq strong{display:block;font-size:42px}.freq span{color:#dbeafe;font-size:13px}.controls{display:grid;gap:13px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:14px}
+    input[type=range],select{width:100%;accent-color:var(--accent)}select{background:#0f172a;color:var(--text);border:1px solid #334155;border-radius:14px;padding:12px}
+    .play{margin-top:6px;width:100%;padding:15px 16px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent2));font-weight:800;box-shadow:0 18px 40px #2563eb55}.secondary{background:#1f2937;box-shadow:none;margin-top:0}.ghost{background:#111827;border:1px solid #334155;box-shadow:none;margin-top:0}
+    .timer{display:flex;justify-content:space-between;color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}.install{display:none}.hint{font-size:12.5px;color:var(--muted);line-height:1.35;margin-top:-4px}.manual{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media(max-width:950px){body{padding:12px;align-items:start}.app{grid-template-columns:1fr}.presets{grid-template-columns:1fr}.stereo,.manual{grid-template-columns:1fr}.panel{order:-1}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <div class="badge">🎧 Binaural estéreo real</div>
+      <h1>Frecuencia Sana</h1>
+      <p class="subtitle">Cada oído recibe una frecuencia distinta. La diferencia entre ambas es el pulso binaural percibido. Usa audífonos estéreo.</p>
+
+      <div class="stereo">
+        <div class="ear"><small>Oído izquierdo</small><strong id="leftFreq">220 Hz</strong></div>
+        <div class="ear"><small>Oído derecho</small><strong id="rightFreq">226 Hz</strong></div>
+      </div>
+
+      <div class="presets">
+        <button class="preset active" data-mode="delta"><div class="icon">🌙</div><h3>Delta 3 Hz</h3><p>Sueño / descanso profundo. Base 180 Hz.</p></button>
+        <button class="preset" data-mode="theta"><div class="icon">🌿</div><h3>Theta 6 Hz</h3><p>Relajación. Base 220 Hz.</p></button>
+        <button class="preset" data-mode="alpha"><div class="icon">🧘</div><h3>Alpha 10 Hz</h3><p>Calma despierta. Base 210 Hz.</p></button>
+        <button class="preset" data-mode="smr"><div class="icon">🎯</div><h3>SMR 12 Hz</h3><p>Foco tranquilo. Base 200 Hz.</p></button>
+        <button class="preset" data-mode="beta"><div class="icon">⚡</div><h3>Beta 14 Hz</h3><p>Concentración. Base 200 Hz.</p></button>
+        <button class="preset" data-mode="gamma"><div class="icon">✨</div><h3>Gamma 40 Hz</h3><p>Alta activación. Usar con prudencia.</p></button>
+        <button class="preset" data-mode="lucid"><div class="icon">💭</div><h3>Sueño lúcido</h3><p>Rutina nocturna experimental. No garantiza lucidez.</p></button>
+        <button class="preset" data-mode="astral"><div class="icon">🌌</div><h3>Viaje astral</h3><p>Sesión inmersiva subjetiva. No hay prueba científica sólida.</p></button>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="wave"><div class="freq"><strong id="beatLabel">3 Hz</strong><span id="modeLabel">Delta / Sueño</span></div></div>
+
+      <div class="controls">
+        <label><div class="row"><span>Modo exacto</span></div>
+          <select id="modeSelect">
+            <option value="delta">Delta 3 Hz - Sueño</option>
+            <option value="theta">Theta 6 Hz - Relajación</option>
+            <option value="alpha">Alpha 10 Hz - Calma</option>
+            <option value="smr">SMR 12 Hz - Foco tranquilo</option>
+            <option value="beta">Beta 14 Hz - Concentración</option>
+            <option value="gamma">Gamma 40 Hz - Alta activación</option>
+            <option value="lucid">Sueño lúcido experimental</option>
+            <option value="astral">Viaje astral experimental</option>
+            <option value="custom">Personalizado</option>
+          </select>
+        </label>
+
+        <label><div class="row"><span>Frecuencia binaural</span><span id="beatValue">3 Hz</span></div>
+          <input id="beat" type="range" min="1" max="40" step="0.5" value="3">
+        </label>
+
+        <label><div class="row"><span>Frecuencia base</span><span id="baseLabel">180 Hz</span></div>
+          <input id="base" type="range" min="80" max="500" step="1" value="180">
+        </label>
+
+        <div class="manual">
+          <label><div class="row"><span>Izq manual</span><span id="manualLeftLabel">180</span></div>
+            <input id="manualLeft" type="range" min="80" max="500" step="1" value="180">
+          </label>
+          <label><div class="row"><span>Der manual</span><span id="manualRightLabel">183</span></div>
+            <input id="manualRight" type="range" min="80" max="540" step="1" value="183">
+          </label>
+        </div>
+        <div class="hint">Modo normal: derecha = base + binaural. Modo personalizado permite controlar ambos lados.</div>
+
+        <label><div class="row"><span>Duración</span><span id="durationLabel">30 min</span></div><input id="duration" type="range" min="5" max="180" step="5" value="30"></label>
+        <label><div class="row"><span>Volumen</span><span id="volumeLabel">25%</span></div><input id="volume" type="range" min="0" max="100" value="25"></label>
+        <label><div class="row"><span>Ambiente</span></div><select id="noiseType"><option value="none">Sin ruido ambiente</option><option value="brown">Ruido marrón suave</option><option value="pink" selected>Ruido rosa suave</option><option value="white">Ruido blanco suave</option></select></label>
+
+        <div class="timer"><span id="status">Listo</span><span id="timeLeft">30:00</span></div>
+
+        <button id="play" class="play">Reproducir</button>
+        <button id="pause" class="play secondary">Pausar</button>
+        <button id="stop" class="play secondary">Detener</button>
+        <button id="notify" class="play ghost">Permitir notificaciones</button>
+        <button id="install" class="play ghost install">Instalar app</button>
+      </div>
+    </aside>
+
+    <section class="notice">
+      <b>Nota técnica:</b> para que aparezca “Instalar app”, esta carpeta debe publicarse por HTTPS o abrirse desde un servidor local. Si abres el archivo directamente como <code>file://</code>, el navegador no activa PWA, service worker ni instalación.
+      Los modos “sueño lúcido” y “viaje astral” son exploratorios/subjetivos; no garantizan esos estados ni reemplazan orientación médica o psicológica.
+    </section>
+  </main>
+
+<script>
+const presets = {
+  delta:{name:"Delta / Sueño", beat:3, base:180, noise:"pink", duration:30},
+  theta:{name:"Theta / Relajación", beat:6, base:220, noise:"brown", duration:15},
+  alpha:{name:"Alpha / Calma", beat:10, base:210, noise:"pink", duration:20},
+  smr:{name:"SMR / Foco tranquilo", beat:12, base:200, noise:"brown", duration:25},
+  beta:{name:"Beta / Concentración", beat:14, base:200, noise:"brown", duration:25},
+  gamma:{name:"Gamma / Alta activación", beat:40, base:180, noise:"none", duration:10},
+  lucid:{name:"Sueño lúcido / Experimental", beat:7.5, base:190, noise:"pink", duration:45},
+  astral:{name:"Viaje astral / Experimental", beat:4.5, base:160, noise:"brown", duration:50}
+};
+let current = {...presets.delta}, custom = false;
+let ctx,leftOsc,rightOsc,merger,masterGain,noiseSource,noiseGain,timerId,notificationTimerId,endAt=0,remainingMs=0,running=false,paused=false,deferredPrompt=null;
+const $=id=>document.getElementById(id);
+
+if("serviceWorker" in navigator && location.protocol !== "file:"){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js"));
+}
+window.addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();deferredPrompt=e;$("install").style.display="block";});
+$("install").addEventListener("click",async()=>{if(!deferredPrompt){alert("No disponible aún. Publica la app por HTTPS o usa servidor local.");return}deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$("install").style.display="none";});
+
+function fmt(ms){const total=Math.max(0,Math.ceil(ms/1000));const m=Math.floor(total/60),s=total%60;return `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`}
+function leftHz(){return custom?Number($("manualLeft").value):Number($("base").value)}
+function rightHz(){return custom?Number($("manualRight").value):Number($("base").value)+Number($("beat").value)}
+function beatHz(){return Math.abs(rightHz()-leftHz())}
+
+function syncUI(updatePresetFields=true){
+  if(updatePresetFields){
+    $("beat").value=current.beat;$("base").value=current.base;$("duration").value=current.duration;$("noiseType").value=current.noise;
+    $("manualLeft").value=current.base;$("manualRight").value=current.base+current.beat;
+  }
+  $("beatLabel").textContent=`${beatHz()} Hz`;
+  $("modeLabel").textContent=custom?"Personalizado":current.name;
+  $("leftFreq").textContent=`${leftHz()} Hz`;
+  $("rightFreq").textContent=`${rightHz()} Hz`;
+  $("beatValue").textContent=`${$("beat").value} Hz`;
+  $("baseLabel").textContent=`${$("base").value} Hz`;
+  $("manualLeftLabel").textContent=$("manualLeft").value;
+  $("manualRightLabel").textContent=$("manualRight").value;
+  $("durationLabel").textContent=`${$("duration").value} min`;
+  $("volumeLabel").textContent=`${$("volume").value}%`;
+  if(!running)$("timeLeft").textContent=fmt(Number($("duration").value)*60*1000);
+}
+
+function selectPreset(key){
+  custom = key === "custom";
+  $("modeSelect").value = key;
+  document.querySelectorAll(".preset").forEach(b=>b.classList.toggle("active", b.dataset.mode===key));
+  if(!custom) current = {...presets[key]};
+  syncUI(!custom);
+  if(running) startAudio(true);
+}
+
+document.querySelectorAll(".preset").forEach(btn=>btn.addEventListener("click",()=>selectPreset(btn.dataset.mode)));
+$("modeSelect").addEventListener("change",e=>selectPreset(e.target.value));
+
+["beat","base","manualLeft","manualRight"].forEach(id=>{
+  $(id).addEventListener("input",()=>{
+    if(id==="manualLeft"||id==="manualRight"){custom=true;$("modeSelect").value="custom";}
+    if(id==="beat"||id==="base"){
+      custom=false;
+      $("manualLeft").value=$("base").value;
+      $("manualRight").value=Number($("base").value)+Number($("beat").value);
+    }
+    syncUI(false);
+    if(leftOsc&&ctx){leftOsc.frequency.setTargetAtTime(leftHz(),ctx.currentTime,.04);rightOsc.frequency.setTargetAtTime(rightHz(),ctx.currentTime,.04);}
+    updateMediaSession();
+  });
+});
+$("duration").addEventListener("input",()=>syncUI(false));
+$("volume").addEventListener("input",e=>{syncUI(false);if(masterGain)masterGain.gain.setTargetAtTime(Number(e.target.value)/100,ctx.currentTime,.04)});
+$("noiseType").addEventListener("change",()=>{if(running)startAudio(true)});
+
+function createNoiseBuffer(type){
+  const bufferSize=ctx.sampleRate*2, buffer=ctx.createBuffer(1,bufferSize,ctx.sampleRate), data=buffer.getChannelData(0);let last=0;
+  for(let i=0;i<bufferSize;i++){const white=Math.random()*2-1;if(type==="brown"){last=(last+0.02*white)/1.02;data[i]=last*3.5}else if(type==="pink"){last=0.98*last+0.02*white;data[i]=last*1.8}else{data[i]=white*.25}}
+  return buffer;
+}
+function stopNodes(){try{leftOsc?.stop();rightOsc?.stop();noiseSource?.stop()}catch(e){}leftOsc=rightOsc=noiseSource=null}
+function buildAudioGraph(){
+  leftOsc=ctx.createOscillator();rightOsc=ctx.createOscillator();masterGain=ctx.createGain();merger=ctx.createChannelMerger(2);
+  leftOsc.type=rightOsc.type="sine";leftOsc.frequency.value=leftHz();rightOsc.frequency.value=rightHz();masterGain.gain.value=Number($("volume").value)/100;
+  leftOsc.connect(merger,0,0);rightOsc.connect(merger,0,1);merger.connect(masterGain).connect(ctx.destination);
+  const noise=$("noiseType").value;
+  if(noise!=="none"){noiseSource=ctx.createBufferSource();noiseGain=ctx.createGain();noiseSource.buffer=createNoiseBuffer(noise);noiseSource.loop=true;noiseGain.gain.value=.035;noiseSource.connect(noiseGain).connect(ctx.destination);noiseSource.start()}
+  leftOsc.start();rightOsc.start();
+}
+function updateMediaSession(){
+  if(!("mediaSession" in navigator))return;
+  navigator.mediaSession.metadata=new MediaMetadata({title:`${custom?"Personalizado":current.name} - ${fmt(remainingMs||Number($("duration").value)*60000)}`,artist:`Binaural ${beatHz()} Hz | Izq ${leftHz()} Hz / Der ${rightHz()} Hz`,album:"Frecuencia Sana",artwork:[{src:"icons/icon-192.png",sizes:"192x192",type:"image/png"},{src:"icons/icon-512.png",sizes:"512x512",type:"image/png"}]});
+  navigator.mediaSession.playbackState=running&&!paused?"playing":paused?"paused":"none";
+  navigator.mediaSession.setActionHandler("play",()=>resumeAudio());navigator.mediaSession.setActionHandler("pause",()=>pauseAudio());navigator.mediaSession.setActionHandler("stop",()=>stopAudio());
+}
+async function showStatusNotification(force=false){
+  if(!("Notification" in window)||Notification.permission!=="granted"||!("serviceWorker" in navigator))return;
+  const reg=await navigator.serviceWorker.getRegistration();if(!reg)return;
+  reg.showNotification(running?`${custom?"Personalizado":current.name} activa`:"Frecuencia Sana",{body:running?`Quedan ${fmt(remainingMs)} · ${beatHz()} Hz · Izq ${leftHz()} / Der ${rightHz()}`:"Sesión detenida",tag:"frecuencia-sana-player",renotify:force,silent:true,icon:"icons/icon-192.png",badge:"icons/icon-192.png",actions:[{action:"pause",title:"Pausar"},{action:"stop",title:"Detener"}]});
+}
+function startNotificationLoop(){clearInterval(notificationTimerId);showStatusNotification(true);notificationTimerId=setInterval(()=>showStatusNotification(false),60000)}
+$("notify").addEventListener("click",async()=>{if(!("Notification" in window)){alert("Este navegador no soporta notificaciones web.");return}const permission=await Notification.requestPermission();$("notify").textContent=permission==="granted"?"Notificaciones activas":"Notificaciones bloqueadas";if(permission==="granted")showStatusNotification(true)});
+
+function startTimer(ms){endAt=Date.now()+ms;remainingMs=ms;clearInterval(timerId);timerId=setInterval(()=>{remainingMs=Math.max(0,endAt-Date.now());$("timeLeft").textContent=fmt(remainingMs);updateMediaSession();if(remainingMs<=0)stopAudio()},1000)}
+function startAudio(restart=false){
+  if(restart)stopAudio(false);
+  if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();
+  stopNodes();buildAudioGraph();running=true;paused=false;startTimer(Number($("duration").value)*60000);$("status").textContent="Reproduciendo";updateMediaSession();startNotificationLoop();
+}
+async function pauseAudio(){if(!running||paused)return;remainingMs=Math.max(0,endAt-Date.now());stopNodes();clearInterval(timerId);paused=true;$("status").textContent="Pausado";updateMediaSession();await showStatusNotification(true)}
+function resumeAudio(){if(!running||!paused)return;buildAudioGraph();paused=false;startTimer(remainingMs);$("status").textContent="Reproduciendo";updateMediaSession();startNotificationLoop()}
+function stopAudio(notify=true){clearInterval(timerId);clearInterval(notificationTimerId);stopNodes();running=false;paused=false;remainingMs=Number($("duration").value)*60000;$("status").textContent="Detenido";$("timeLeft").textContent=fmt(remainingMs);updateMediaSession();if(notify)showStatusNotification(true)}
+$("play").addEventListener("click",()=>running&&paused?resumeAudio():startAudio(true));$("pause").addEventListener("click",pauseAudio);$("stop").addEventListener("click",()=>stopAudio(true));
+syncUI();
+</script>
+</body>
+</html>
